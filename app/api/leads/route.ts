@@ -17,7 +17,6 @@ type DbLead = {
   status: string | null;
   created_at: string;
   enquiry: string | null;
-  status: string | null;
 };
 
 function formatBudget(min: number | string | null, max: number | string | null) {
