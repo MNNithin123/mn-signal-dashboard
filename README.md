@@ -1,38 +1,48 @@
-# MN Signal Real Estate Lead Dashboard
+# MN Signal LeadOS
 
-A Next.js dashboard for viewing real-estate leads from Notion. It supports a public fictional demo mode first, with an optional server-side Notion connection that can be enabled later in Vercel settings.
+A Next.js dashboard for the Aarav Estates demo, using Supabase as its primary data store.
 
-## Dashboard routes
+## Dashboard
+- `/` redirects to `/crm`.
+- `/crm` provides overview metrics, searchable leads, profiles, pipeline and automation blueprint.
+- Demo mode uses fictional sample records.
+- Supabase mode reads the `public.lead_overview` view for the configured company.
+- Supabase access runs through a server-side API route. The service-role key is never sent to browser code.
 
-- `/` — original dashboard with its Notion live-mode integration.
-- `/crm` — refreshed CRM-style workspace preview with overview metrics, searchable lead directory, lead profile drawer, visual sales pipeline, and an automation blueprint.
+## Architecture
+- **Next.js 15 / React 19:** dashboard and server API.
+- **Supabase:** primary PostgreSQL database and relational CRM data.
+- **n8n:** workflow orchestration for lead intake, qualification and follow-up.
+- **Notion:** documentation and SOPs only; it is no longer connected to the application.
+- **GitHub:** source control.
+- **Vercel:** hosting.
 
-The `/crm` page starts in fictional Indian-market demo mode and can be switched to a read-only Notion data source. It includes overview metrics, a searchable lead directory, clickable lead profiles, enquiry messages, a visual sales pipeline, and an automation blueprint. It does not write to Notion or claim that Make.com is connected. The original dashboard remains available at `/`.
+## Environment variables
+Configure these in Vercel Project Settings → Environment Variables:
+- `SUPABASE_URL`: Supabase project URL.
+- `SUPABASE_SERVICE_ROLE_KEY`: Supabase service-role key (server-only secret).
+- `SUPABASE_COMPANY_ID`: UUID of the company whose leads this dashboard displays.
+- `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`: unique Basic Auth credentials.
 
-## What the original dashboard does
+The service-role key bypasses Row Level Security. The current MVP therefore protects the dashboard with a single-workspace Basic Auth gate and filters every lead query by `SUPABASE_COMPANY_ID`. This is not production-grade multi-user or multi-tenant authentication. Do not use real customer data until per-user authentication and tenant-aware RLS policies are implemented.
 
-- **Demo mode:** works without credentials and uses fictional records only.
-- **Notion mode:** reads leads through a server-side API route. Notion secrets are never included in browser code.
-- **Basic access gate for live mode:** once either Notion environment variable is configured, the whole site requires HTTP Basic Authentication using `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`.
-- **No silent fallback:** if Notion mode is selected and the connection fails, the dashboard shows an error instead of presenting demo records as live data.
-
-The basic password gate is suitable only as a simple single-workspace MVP. It is not a full multi-user authentication system or multi-tenant client-isolation system.
+Never put the service-role key in a `NEXT_PUBLIC_...` variable, commit it, or share it in chat.
 
 ## Local development
-
 1. Install Node.js LTS.
-2. Open a terminal in the folder containing `package.json`.
+2. Copy `.env.example` to `.env.local` and fill the required variables.
 3. Run `npm install`.
 4. Run `npm run dev`.
-5. Open `http://localhost:3000` for the original dashboard or `http://localhost:3000/crm` for the refreshed CRM preview.
+5. Open `http://localhost:3000/crm`.
 
-Run `npm run typecheck` and `npm run build` to check the project before deployment.
+Run `npm run typecheck` and `npm run build` before deployment.
 
-## Connect Notion later
+## Data model
+Supabase contains `companies`, `employees`, `customers`, `leads`, `properties`, `interactions` and the `lead_overview` view. The dashboard reads from the view and filters by company ID.
 
-1. Create an internal integration in Notion and keep its secret private.
-2. Share the leads database with the integration.
-3. Share the correct Notion data source with the integration. Add `NOTION_API_KEY`, `NOTION_DATABASE_ID` (the data source ID queried by the SDK), `DASHBOARD_USERNAME`, and `DASHBOARD_PASSWORD` as server-side environment variables.
-4. Test access and field mapping with sample records before using customer data.
-
-Never commit `.env.local`, tokens, passwords, or real customer records. Do not put a Notion token in a `NEXT_PUBLIC_...` variable.
+## Safety
+- Keep outbound email and WhatsApp messages behind human approval.
+- Use fictional data for the demo.
+- Do not create permissive public policies for customer or lead tables.
+- Do not expose service-role credentials to the browser.
+- Add per-user authentication and tenant-scoped RLS before onboarding another business.
