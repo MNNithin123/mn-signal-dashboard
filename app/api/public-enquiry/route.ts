@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     }
 
     const customerName = clean(body.customer_name, 120);
-    const rawPhone = clean(body.phone, 24).replace(/[\s()-]/g, "");
+    const rawPhone = clean(body.phone, 24).replace(/[\\s()-]/g, "");
     const phone = rawPhone.startsWith("+91") ? rawPhone.slice(3)
       : rawPhone.startsWith("91") && rawPhone.length === 12 ? rawPhone.slice(2)
       : rawPhone;
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     if (!/^[6-9][0-9]{9}$/.test(phone)) {
       return NextResponse.json({ success: false, error: "Enter a valid 10-digit Indian mobile number." }, { status: 400 });
     }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
       return NextResponse.json({ success: false, error: "Enter a valid email address." }, { status: 400 });
     }
     if (budgetRaw && (!Number.isFinite(budget) || budget < 0 || budget > 10_000_000_000)) {
@@ -63,7 +63,8 @@ export async function POST(request: Request) {
     }
 
     const webhookUrl = process.env.N8N_LEAD_WEBHOOK_URL;
-    if (!webhookUrl) {
+    const proxySecret = process.env.N8N_PROXY_SECRET;
+    if (!webhookUrl || !proxySecret) {
       return NextResponse.json({ success: false, error: "The enquiry service is not configured yet. Please try again later." }, { status: 503 });
     }
 
@@ -79,7 +80,11 @@ export async function POST(request: Request) {
 
     const upstream = await fetch(parsedWebhookUrl.toString(), {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "x-mn-signal-secret": proxySecret,
+      },
       body: JSON.stringify({
         customer_name: customerName,
         phone,
