@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
  */
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const publicRoutes = ['/links', '/showcase', '/contact', '/enquire', '/api/public-enquiry', '/demos/real-estate'];
+  const publicRoutes = ['/', '/links', '/showcase', '/contact', '/enquire', '/api/public-enquiry', '/demos/real-estate'];
   const isPublicRoute = publicRoutes.some((route) => pathname === route || pathname.startsWith(route + '/'));
   if (isPublicRoute) return NextResponse.next();
 
