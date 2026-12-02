@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
- * The server-side Supabase service key bypasses RLS, so the dashboard must
- * remain behind this single-workspace Basic Auth gate while that key is used.
- * This is an MVP guard, not multi-user or multi-tenant authentication.
+ * Public prospect intake is limited to the enquiry page and its same-origin
+ * proxy endpoint. The CRM and all other routes remain behind the Basic Auth
+ * gate while the server-side Supabase service key is in use.
  */
 export function middleware(request: NextRequest) {
-  const supabaseServerConfigured = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const pathname = request.nextUrl.pathname;
+  const isPublicEnquiry = pathname === '/enquire' || pathname === '/api/public-enquiry';
+  if (isPublicEnquiry) return NextResponse.next();
 
+  const supabaseServerConfigured = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
   if (!supabaseServerConfigured) return NextResponse.next();
 
   const username = process.env.DASHBOARD_USERNAME;
