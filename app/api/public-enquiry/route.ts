@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     }
 
     const customerName = clean(body.customer_name, 120);
-    const rawPhone = clean(body.phone, 24).replace(/[\\s()-]/g, "");
+    const rawPhone = clean(body.phone, 24).replace(/[\s()-]/g, "");
     const phone = rawPhone.startsWith("+91") ? rawPhone.slice(3)
       : rawPhone.startsWith("91") && rawPhone.length === 12 ? rawPhone.slice(2)
       : rawPhone;
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     if (!/^[6-9][0-9]{9}$/.test(phone)) {
       return NextResponse.json({ success: false, error: "Enter a valid 10-digit Indian mobile number." }, { status: 400 });
     }
-    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ success: false, error: "Enter a valid email address." }, { status: 400 });
     }
     if (budgetRaw && (!Number.isFinite(budget) || budget < 0 || budget > 10_000_000_000)) {
